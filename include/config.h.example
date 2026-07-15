@@ -1,0 +1,20 @@
+#pragma once
+
+// ============================================================
+// WiFi 和 MQTT 配置模板
+// 复制本文件为 config.h 并填入你的信息
+// ============================================================
+
+// --- WiFi ---
+#define WIFI_SSID       "your_wifi_ssid"
+#define WIFI_PASSWORD   "your_wifi_password"
+
+// --- MQTT Broker (Home Assistant) ---
+#define MQTT_BROKER     "192.168.x.x"
+#define MQTT_PORT       1883
+#define MQTT_USER       "your_mqtt_user"
+#define MQTT_PASS       "your_mqtt_password"
+#define MQTT_CLIENT_ID  "control_panel_esp32"
+
+// 温湿度上报前缀，最终主题为 <prefix>/temperature 和 <prefix>/humidity
+#define MQTT_TOPIC_PREFIX "homeassistant"
