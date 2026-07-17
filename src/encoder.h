@@ -21,6 +21,9 @@ public:
     int32_t getCounter();        // 当前计数值
     void resetCounter(int32_t val = 0);
 
+    // 检查按钮是否持续按住超过给定毫秒数（用于恢复出厂等操作）
+    bool isButtonHeld(uint32_t ms);
+
 private:
     static void IRAM_ATTR isrReadEncoder();  // ISR
     static AiEsp32RotaryEncoder* pEncoder;   // ISR 用的静态指针
@@ -28,4 +31,6 @@ private:
     AiEsp32RotaryEncoder enc;
     unsigned long btnLastPress = 0;
     bool btnPressed = false;
+    unsigned long heldSince = 0;
+    bool heldReported = false;
 };

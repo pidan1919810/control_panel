@@ -1,8 +1,7 @@
 #pragma once
 
 // ============================================================
-// WiFi 和 MQTT 配置模板
-// 复制本文件为 config.h 并填入你的信息
+// WiFi 和 MQTT 配置模板 — 复制为 config.h 并填入真实信息
 // ============================================================
 
 // --- WiFi ---
@@ -10,11 +9,65 @@
 #define WIFI_PASSWORD   "your_wifi_password"
 
 // --- MQTT Broker (Home Assistant) ---
-#define MQTT_BROKER     "192.168.x.x"
+#define MQTT_BROKER     "192.168.2.100"
 #define MQTT_PORT       1883
-#define MQTT_USER       "your_mqtt_user"
+#define MQTT_USER       "homeassistant"
 #define MQTT_PASS       "your_mqtt_password"
 #define MQTT_CLIENT_ID  "control_panel_esp32"
 
-// 温湿度上报前缀，最终主题为 <prefix>/temperature 和 <prefix>/humidity
+// --- HA REST API (用于控制设备) ---
+#define HA_HOST         "your_ha_host"
+#define HA_PORT         8123
+// 从 HA 个人资料页生成长效令牌
+#define HA_TOKEN        "your_long_lived_access_token"
+
 #define MQTT_TOPIC_PREFIX "homeassistant"
+
+// ============================================================
+// 系统配置（可自定义）
+// ============================================================
+
+#define SERIAL_BAUD             115200
+
+#define NTP_GMT_OFFSET_SEC      (8 * 3600)
+#define NTP_SERVER1             "ntp.aliyun.com"
+#define NTP_SERVER2             "pool.ntp.org"
+#define NTP_RETRY_MAX           50
+
+#define LOOP_DELAY_MS            20
+#define SENSOR_READ_INTERVAL     2000
+#define MQTT_REPORT_INTERVAL     30000
+#define TIME_UPDATE_INTERVAL     1000
+#define AUTO_SCREENSAVER_MS      8000
+#define WIFI_RECONNECT_MS        10000
+#define MQTT_RECONNECT_MS        5000
+#define FRAME_MIN_INTERVAL_MS    80
+
+#define DEFAULT_BRIGHTNESS       80
+#define DEFAULT_BG_COLOR         TFT_BLACK
+#define DEFAULT_ACCENT_COLOR     0xFD20
+#define BRIGHTNESS_STEP          5
+
+#define ENC_STEPS                4
+#define ENC_MIN                  -10000
+#define ENC_MAX                  10000
+#define ENC_ACCELERATION         50
+#define BTN_LONG_PRESS_MS        800
+#define BTN_DEBOUNCE_MS          30
+#define ENC_REVERSED_DEFAULT     true
+
+#define ANIM_EASING              0.45f
+#define ANIM_SNAP_THRESHOLD      0.3f
+
+#define MQTT_BUFFER_SIZE         512
+#define MAX_DEVICES              8
+
+#define HA_AUTO_DISCOVER         1
+
+#define INITIAL_DEVICE_COUNT     4
+// 格式：名称(与 HA 中的 friendly_name 一致), 类型(DEVICE_SWITCH/DEVICE_LIGHT)
+#define INITIAL_DEVICES \
+    { "Living Light",  DEVICE_LIGHT }, \
+    { "Fan",           DEVICE_SWITCH }, \
+    { "Bedroom Light", DEVICE_LIGHT }, \
+    { "Desk Lamp",     DEVICE_LIGHT }
