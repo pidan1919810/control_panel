@@ -11,20 +11,37 @@ void WeatherManager::init(const char* weatherEntityId) {
         entityId[sizeof(entityId) - 1] = '\0';
     }
 
-    // 从 NetworkManager 获取 HA 连接信息
-    char haHostBuf[64] = "";
-    char haTokenBuf[256] = "";
-    net.getHAConfig(haHostBuf, sizeof(haHostBuf), &haPort, haTokenBuf, sizeof(haTokenBuf));
+    // 如果已通过 setHAConfig 设置了连接参数，跳过从 NetworkManager 读取
+    if (strlen(haHost) == 0) {
+        // 从 NetworkManager 获取 HA 连接信息
+        char haHostBuf[64] = "";
+        char haTokenBuf[256] = "";
+        net.getHAConfig(haHostBuf, sizeof(haHostBuf), &haPort, haTokenBuf, sizeof(haTokenBuf));
+        if (strlen(haHostBuf) > 0) {
+            strncpy(haHost, haHostBuf, sizeof(haHost) - 1);
+            haHost[sizeof(haHost) - 1] = '\0';
+            snprintf(authHeader, sizeof(authHeader), "Bearer %s", haTokenBuf);
+        }
+    }
 
-    if (strlen(haHostBuf) > 0) {
-        strncpy(haHost, haHostBuf, sizeof(haHost) - 1);
-        haHost[sizeof(haHost) - 1] = '\0';
-        snprintf(authHeader, sizeof(authHeader), "Bearer %s", haTokenBuf);
+    if (strlen(haHost) > 0) {
         initialized = (strlen(entityId) > 0);
         Serial.printf("[Weather] Init: %s (entity: %s)\n", haHost, initialized ? entityId : "NONE");
     } else {
         Serial.println("[Weather] Init skipped: no HA config");
     }
+}
+
+void WeatherManager::setHAConfig(const char* host, uint16_t port, const char* token) {
+    if (host && strlen(host) > 0) {
+        strncpy(haHost, host, sizeof(haHost) - 1);
+        haHost[sizeof(haHost) - 1] = '\0';
+    }
+    haPort = port;
+    if (token && strlen(token) > 0) {
+        snprintf(authHeader, sizeof(authHeader), "Bearer %s", token);
+    }
+    initialized = (strlen(haHost) > 0 && strlen(entityId) > 0);
 }
 
 void WeatherManager::setEntityId(const char* eid) {

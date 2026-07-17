@@ -63,7 +63,7 @@ static void extractDomain(const String& eid, char* domainOut, size_t domainSize)
 bool haFindEntity(const char* name, char* entityIdOut, size_t entityIdSize,
                   char* domainOut, size_t domainSize) {
     char url[128];
-    snprintf(url, sizeof(url), "https://%s:%u/api/states", haHost, haPort);
+    snprintf(url, sizeof(url), "http://%s:%u/api/states", haHost, haPort);
 
     String body = httpGet(url);
     if (body.length() == 0) {
@@ -100,7 +100,7 @@ bool haFindEntity(const char* name, char* entityIdOut, size_t entityIdSize,
 bool haGetState(const char* entityId, bool* state,
                 uint8_t* brightness, uint16_t* colorTemp, uint8_t* rgb) {
     char url[192];
-    snprintf(url, sizeof(url), "https://%s:%u/api/states/%s", haHost, haPort, entityId);
+    snprintf(url, sizeof(url), "http://%s:%u/api/states/%s", haHost, haPort, entityId);
 
     String body = httpGet(url);
     if (body.length() == 0) return false;
@@ -160,7 +160,7 @@ bool haGetState(const char* entityId, bool* state,
 bool haCallService(const char* domain, const char* service,
                    const char* jsonPayload) {
     char url[192];
-    snprintf(url, sizeof(url), "https://%s:%u/api/services/%s/%s",
+    snprintf(url, sizeof(url), "http://%s:%u/api/services/%s/%s",
              haHost, haPort, domain, service);
     bool ok = httpPost(url, jsonPayload);
     Serial.printf("[HA] %s/%s %s\n", domain, service, ok ? "OK" : "FAIL");
@@ -201,7 +201,7 @@ bool haLightSet(const char* entityId, bool on,
 int haDiscoverEntities(char names[][24], char entityIds[][64],
                        char domains[][16], int maxCount) {
     char url[128];
-    snprintf(url, sizeof(url), "https://%s:%u/api/states", haHost, haPort);
+    snprintf(url, sizeof(url), "http://%s:%u/api/states", haHost, haPort);
 
     HTTPClient http;
     http.begin(wifiClient, url);

@@ -70,16 +70,16 @@
    字体
  * =================== */
 #define LV_FONT_MONTSERRAT_12  1
-#define LV_FONT_MONTSERRAT_14  0
+#define LV_FONT_MONTSERRAT_14  1
 #define LV_FONT_MONTSERRAT_16  1
 #define LV_FONT_MONTSERRAT_24  0
 #define LV_FONT_MONTSERRAT_48  0
-#define LV_FONT_DEFAULT        &lv_font_montserrat_12
+// #define LV_FONT_DEFAULT        &lv_font_montserrat_14
 
 /* ===================
    日志
  * =================== */
-#define LV_USE_LOG      0
+#define LV_USE_LOG      1
 #define LV_LOG_LEVEL    LV_LOG_LEVEL_WARN
 
 /* ===================

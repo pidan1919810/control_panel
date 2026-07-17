@@ -4,8 +4,12 @@
 #include <Arduino.h>
 #include <WiFi.h>
 #include <PubSubClient.h>
+#include <functional>
 #include "persistence.h"
 #include "config.h"
+
+// 前向声明
+class AppContext;
 
 // 设备类型
 enum DeviceType : uint8_t {
@@ -34,6 +38,10 @@ class NetworkManager {
 public:
     void init();
     void loop();
+
+    /// 设置 AppContext 引用（依赖注入）
+    void setContext(AppContext* ctx) { appCtx = ctx; }
+
     void publishSensor(float temp, float humid);
     bool isWiFiConnected();
     bool isMqttConnected();
@@ -68,9 +76,9 @@ public:
     // 状态轮询（主循环定期调用）
     void pollDeviceStates();
 
-    using BgColorCallback = void (*)(uint16_t);
-    using BrightnessCallback = void (*)(uint8_t);
-    using AccentColorCallback = void (*)(uint16_t);
+    using BgColorCallback = std::function<void(uint16_t)>;
+    using BrightnessCallback = std::function<void(uint8_t)>;
+    using AccentColorCallback = std::function<void(uint16_t)>;
 
     void setBgColorCallback(BgColorCallback cb);
     void setBrightnessCallback(BrightnessCallback cb);
@@ -116,6 +124,9 @@ private:
     BgColorCallback bgColorCb = nullptr;
     BrightnessCallback brightnessCb = nullptr;
     AccentColorCallback accentCb = nullptr;
+
+    // AppContext 引用（可选，用于依赖注入）
+    AppContext* appCtx = nullptr;
 
     void connectWiFi();
     void connectMqtt();

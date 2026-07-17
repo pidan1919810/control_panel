@@ -1,6 +1,7 @@
 #include "lv_port_indev.h"
 #include <lvgl.h>
 #include "pins.h"
+#include "lv_ui.h"
 
 static Encoder* encPtr = nullptr;
 static int32_t lastEncoderValue = 0;
@@ -18,14 +19,16 @@ static void encoderRead(lv_indev_drv_t* drv, lv_indev_data_t* data) {
     int32_t diff = currentVal - lastEncoderValue;
     lastEncoderValue = currentVal;
 
-    // LVGL 期望 enc_diff = +1（顺时针一步）或 -1（逆时针一步）
-    // 每次回调只处理一步，避免跳过 UI 元素
-    if (diff > 0) {
-        data->enc_diff = 1;
-    } else if (diff < 0) {
-        data->enc_diff = -1;
-    } else {
+    // 编码器反转
+    int dir = lv_ui_get_encoder_reversed() ? -1 : 1;
+
+    // 调节模式下，旋转事件由 lv_ui_encoder_step 消费，不传给 LVGL
+    if (lv_ui_is_adjusting()) {
+        if (diff != 0) lv_ui_encoder_step(diff * dir);
         data->enc_diff = 0;
+    } else {
+        // LVGL 期望 enc_diff = +1（顺时针一步）或 -1（逆时针一步）
+        data->enc_diff = (diff > 0) ? dir : (diff < 0) ? -dir : 0;
     }
 
     // ---- 读取按钮 ----

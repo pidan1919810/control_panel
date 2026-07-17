@@ -39,6 +39,9 @@ public:
     void init(const char* weatherEntityId);
     void setEntityId(const char* eid);
 
+    /// 设置 HA 连接参数（依赖注入，替代从 NetworkManager 读取）
+    void setHAConfig(const char* host, uint16_t port, const char* token);
+
     // 刷新天气数据（建议每 10-30 分钟调用一次）
     // 返回 true 表示成功获取
     bool refresh();
