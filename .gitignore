@@ -5,4 +5,5 @@
 .vscode/ipch
 .vscode
 include/config.h
+esphome_config/secrets.yaml
 .reasonix/
