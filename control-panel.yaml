@@ -1,0 +1,773 @@
+# ============================================================
+# ESPHome Control Panel - Revised (适配 160x128 小屏)
+# 硬件: ESP32 + ST7735 128x160 TFT + EC11 编码器 + AHT10
+# ============================================================
+
+esphome:
+  name: control-panel
+  friendly_name: Control Panel
+  on_boot:
+    - delay: 5s
+    - lvgl.widget.hide: boot_screen
+    - lvgl.page.show: page_dashboard
+
+esp32:
+  board: esp32dev
+  framework:
+    type: arduino
+
+spi:
+  clk_pin: GPIO18
+  mosi_pin: GPIO23
+
+display:
+  - platform: ili9xxx
+    id: my_display
+    model: st7735
+    cs_pin: GPIO15
+    dc_pin: GPIO2
+    reset_pin: GPIO4
+    dimensions:
+      width: 128
+      height: 160
+    invert_colors: false
+    show_test_card: false
+    update_interval: never
+    auto_clear_enabled: false
+
+logger:
+  baud_rate: 115200
+  level: INFO
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+
+captive_portal:
+
+api:
+  on_client_connected:
+    - lvgl.widget.show: lbl_ha_status
+  on_client_disconnected:
+    - lvgl.widget.hide: lbl_ha_status
+  encryption:
+    key: !secret control_panel__encryption_key
+
+ota:
+  - platform: esphome
+    password: !secret control_panel__ota_password
+
+time:
+  - platform: sntp
+    id: sntp_time
+    timezone: Asia/Shanghai
+    servers:
+      - ntp.aliyun.com
+      - ntp.tencent.com
+      - pool.ntp.org
+    update_interval: 60s
+    on_time_sync:
+      - logger.log: "Time synced successfully"
+    on_time:
+      - seconds: 0
+        minutes: '*'
+        then:
+          - script.execute: update_clock
+      - seconds: 0
+        minutes: '/30'
+        then:
+          - script.execute: update_weather
+      - hours: 2,3,4,5
+        minutes: 5
+        seconds: 0
+        then:
+          - script.execute: start_antiburn
+      - hours: 2,3,4,5
+        minutes: 35
+        seconds: 0
+        then:
+          - script.execute: stop_antiburn
+
+i2c:
+  sda: GPIO21
+  scl: GPIO22
+  scan: true
+  id: i2c_bus
+
+sensor:
+  - platform: aht10
+    variant: aht10
+    temperature:
+      name: "Panel Temperature"
+      id: panel_temp
+      unit_of_measurement: "°C"
+      accuracy_decimals: 1
+      on_value:
+        - lvgl.label.update:
+            id: lbl_temp_value
+            text:
+              format: "%.1fC"
+              args: ['x']
+    humidity:
+      name: "Panel Humidity"
+      id: panel_humid
+      unit_of_measurement: "%"
+      accuracy_decimals: 0
+      on_value:
+        - lvgl.label.update:
+            id: lbl_humid_value
+            text:
+              format: "%.0f%%"
+              args: ['x']
+
+  - platform: rotary_encoder
+    name: "Panel Encoder"
+    id: panel_encoder
+    pin_a: GPIO33
+    pin_b: GPIO26
+    resolution: 4
+    min_value: -10000
+    max_value: 10000
+    filters:
+      - debounce: 5ms
+    on_value:
+      then:
+        - light.turn_on:
+            id: panel_backlight
+            brightness: 100%
+    internal: true
+
+binary_sensor:
+  - platform: gpio
+    id: encoder_button
+    pin:
+      number: GPIO25
+      mode:
+        input: true
+        pullup: true
+      inverted: true
+    internal: true
+    #on_press:
+    #  - light.turn_on:
+    #      id: panel_backlight
+    #      brightness: 100%
+
+output:
+  - platform: ledc
+    pin: GPIO32
+    id: backlight_output
+    frequency: 1000Hz
+
+light:
+  - platform: monochromatic
+    output: backlight_output
+    name: "Panel Backlight"
+    id: panel_backlight
+    restore_mode: RESTORE_DEFAULT_ON
+    internal: true
+
+font:
+  - file: 'fonts/Roboto-Regular.ttf'
+    id: font_en_20
+    size: 20
+    glyphs: "!\"#%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~°"
+  - file: 'fonts/Roboto-Regular.ttf'
+    id: font_en_14
+    size: 14
+    glyphs: "!\"#%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~°"
+  - file: 'fonts/Roboto-Regular.ttf'
+    id: font_digit_48
+    size: 48
+    glyphs: "0123456789:"
+
+lvgl:
+  buffer_size: 25%
+  color_depth: 16
+  rotation: 270
+  bg_color: black
+  default_font: font_en_20
+  displays:
+    - my_display
+  encoders:
+    - sensor: panel_encoder
+      enter_button: encoder_button
+      long_press_time: 800ms
+      long_press_repeat_time: 100ms
+
+  on_idle:
+    timeout: !lambda return id(display_timeout).state * 1000;
+    then:
+      - light.turn_on:
+          id: panel_backlight
+          brightness: 10%
+      - lvgl.page.show: page_screensaver
+
+  theme:
+    label:
+      text_font: font_en_20
+      bg_color: 0x000000
+      text_color: 0xFFFFFF
+    button:
+      text_font: font_en_14
+      radius: 6
+      width: 70
+      height: 30
+      bg_color: 0x313131
+      text_color: 0xD9D9D9
+      checked:
+        bg_color: 0xCC5E14
+        text_color: 0xFFA500
+
+  top_layer:
+    widgets:
+      - obj:
+          id: boot_screen
+          x: 0
+          y: 0
+          width: 100%
+          height: 100%
+          bg_color: 0x000000
+          bg_opa: COVER
+          radius: 0
+          pad_all: 0
+          border_width: 0
+          widgets:
+            - label:
+                align: CENTER
+                y: -20
+                text: "Control Panel"
+                text_font: font_en_20
+                text_color: 0x00FFFF
+            - spinner:
+                align: CENTER
+                y: 40
+                height: 30
+                width: 30
+                spin_time: 1s
+                arc_length: 60deg
+                arc_width: 6
+                indicator:
+                  arc_color: 0x18BCF2
+                  arc_width: 6
+      - label:
+          id: lbl_ha_status
+          text: "HA"
+          text_font: font_en_14
+          align: TOP_RIGHT
+          x: -3
+          y: 3
+          hidden: true
+
+  pages:
+    # ========== 屏保页 ==========
+    - id: page_screensaver
+      on_load:
+        then:
+          - script.execute: update_clock
+      widgets:
+        - label:
+            id: lbl_clock
+            text: "--:--"
+            text_font: font_digit_48
+            align: CENTER
+            y: -20
+            text_color: 0xFFFFFF
+        - label:
+            id: lbl_date
+            text: "----/--/--"
+            text_font: font_en_14
+            align: CENTER
+            y: 18
+            text_color: 0xAAAAAA
+        - label:
+            id: lbl_temp_value
+            text: "--.-C"
+            text_font: font_en_20
+            align: BOTTOM_LEFT
+            x: 10
+            y: -10
+            text_color: 0x00FF88
+        - label:
+            id: lbl_humid_value
+            text: "--%"
+            text_font: font_en_20
+            align: BOTTOM_RIGHT
+            x: -10
+            y: -10
+            text_color: 0x88CCFF
+
+    # ========== 仪表盘 ==========
+    - id: page_dashboard
+      widgets:
+        # 顶栏
+        - obj:
+            align: TOP_LEFT
+            width: 100%
+            height: 22
+            bg_color: 0x1A1A2E
+            radius: 0
+            border_width: 0
+            widgets:
+              - label:
+                  text: "Devices"
+                  text_font: font_en_14
+                  align: LEFT_MID
+                  x: 5
+        # 设备按钮 2x2
+        - obj:
+            align: TOP_LEFT
+            y: 25
+            width: 100%
+            height: 70
+            bg_opa: TRANSP
+            border_opa: TRANSP
+            layout:
+              type: FLEX
+              flex_flow: ROW_WRAP
+              flex_align_main: SPACE_EVENLY
+              flex_align_cross: CENTER
+            widgets:
+              - button:
+                  id: btn_dev_0
+                  checkable: true
+                  widgets:
+                    - label:
+                        id: lbl_dev_0
+                        text: "L1"
+                        align: CENTER
+                  on_click:
+                    - script.execute: toggle_device_0
+              - button:
+                  id: btn_dev_1
+                  checkable: true
+                  widgets:
+                    - label:
+                        id: lbl_dev_1
+                        text: "L2"
+                        align: CENTER
+                  on_click:
+                    - script.execute: toggle_device_1
+              - button:
+                  id: btn_dev_2
+                  checkable: true
+                  widgets:
+                    - label:
+                        id: lbl_dev_2
+                        text: "L3"
+                        align: CENTER
+                  on_click:
+                    - script.execute: toggle_device_2
+              - button:
+                  id: btn_dev_3
+                  checkable: true
+                  widgets:
+                    - label:
+                        id: lbl_dev_3
+                        text: "L4"
+                        align: CENTER
+                  on_click:
+                    - script.execute: toggle_device_3
+        # 场景按钮
+        - obj:
+            align: TOP_LEFT
+            y: 98
+            width: 100%
+            height: 32
+            bg_opa: TRANSP
+            border_opa: TRANSP
+            layout:
+              type: FLEX
+              flex_flow: ROW_WRAP
+              flex_align_main: SPACE_EVENLY
+              flex_align_cross: CENTER
+            widgets:
+              - button:
+                  widgets:
+                    - label:
+                        text: "Sleep"
+                        align: CENTER
+                  on_click:
+                    - script.execute: activate_sleep_scene
+              - button:
+                  widgets:
+                    - label:
+                        text: "Work"
+                        align: CENTER
+                  on_click:
+                    - script.execute: activate_work_scene
+        # 底栏
+        - obj:
+            align: BOTTOM_LEFT
+            width: 100%
+            height: 22
+            bg_color: 0x1A1A2E
+            radius: 0
+            border_width: 0
+            widgets:
+              - button:
+                  width: 32
+                  height: 20
+                  align: LEFT_MID
+                  x: 2
+                  widgets:
+                    - label:
+                        text: "L"
+                        text_font: font_en_14
+                        align: CENTER
+                  on_click:
+                    - lvgl.page.show: page_light_adjust
+              - label:
+                  id: lbl_status_sensor
+                  text: "--.-C --%"
+                  text_font: font_en_14
+                  align: CENTER
+              - button:
+                  width: 32
+                  height: 20
+                  align: RIGHT_MID
+                  x: -2
+                  widgets:
+                    - label:
+                        text: "S"
+                        text_font: font_en_14
+                        align: CENTER
+                  on_click:
+                    - lvgl.page.show: page_settings
+
+    # ========== 灯光调节 ==========
+    - id: page_light_adjust
+      widgets:
+        - obj:
+            align: TOP_LEFT
+            width: 100%
+            height: 22
+            bg_color: 0x1A1A2E
+            radius: 0
+            border_width: 0
+            widgets:
+              - label:
+                  text: "Light"
+                  text_font: font_en_14
+                  align: LEFT_MID
+                  x: 5
+        - label:
+            text: "Bright"
+            text_font: font_en_14
+            align: TOP_LEFT
+            x: 8
+            y: 32
+        - slider:
+            id: slider_brightness
+            min_value: 0
+            max_value: 100
+            value: 80
+            width: 80
+            height: 12
+            align: TOP_RIGHT
+            x: -8
+            y: 30
+            on_value:
+              then:
+                - number.set:
+                    id: brightness_value
+                    value: !lambda 'return x * 2.55;'
+            on_release:
+              - script.execute: set_device_brightness
+        - label:
+            id: lbl_brightness_val
+            text: "80%"
+            text_font: font_en_14
+            align: TOP_RIGHT
+            x: -8
+            y: 48
+        - label:
+            text: "Temp"
+            text_font: font_en_14
+            align: TOP_LEFT
+            x: 8
+            y: 68
+        - slider:
+            id: slider_colortemp
+            min_value: 153
+            max_value: 500
+            value: 370
+            width: 80
+            height: 12
+            align: TOP_RIGHT
+            x: -8
+            y: 66
+            on_value:
+              then:
+                - number.set:
+                    id: colortemp_value
+                    value: !lambda 'return x;'
+            on_release:
+              - script.execute: set_device_colortemp
+        - button:
+            align: BOTTOM_LEFT
+            x: 5
+            y: -3
+            widgets:
+              - label:
+                  text: "Back"
+                  text_font: font_en_14
+                  align: CENTER
+            on_click:
+              - lvgl.page.show: page_dashboard
+
+    # ========== 设置 ==========
+    - id: page_settings
+      widgets:
+        - obj:
+            align: TOP_LEFT
+            width: 100%
+            height: 22
+            bg_color: 0x1A1A2E
+            radius: 0
+            border_width: 0
+            widgets:
+              - label:
+                  text: "Settings"
+                  text_font: font_en_14
+                  align: LEFT_MID
+                  x: 5
+        - obj:
+            align: TOP_LEFT
+            y: 28
+            width: 100%
+            height: 80
+            bg_opa: TRANSP
+            border_opa: TRANSP
+            layout:
+              type: FLEX
+              flex_flow: COLUMN_WRAP
+              flex_align_cross: CENTER
+            pad_all: 2
+            widgets:
+              - button:
+                  id: btn_set_brightness
+                  widgets:
+                    - label:
+                        text: "Backlight"
+                        align: CENTER
+                  on_click:
+                    - lvgl.slider.update:
+                        id: slider_brightness
+                        value: !lambda 'return int(id(panel_backlight).remote_values.get_brightness() * 100);'
+                    - lvgl.page.show: page_light_adjust
+              - button:
+                  id: btn_set_reverse
+                  checkable: true
+                  widgets:
+                    - label:
+                        text: "Reverse"
+                        align: CENTER
+              - button:
+                  id: btn_factory_reset
+                  widgets:
+                    - label:
+                        text: "Reset"
+                        text_color: 0xFF4444
+                        align: CENTER
+              - button:
+                  widgets:
+                    - label:
+                        text: "Back"
+                        align: CENTER
+                  on_click:
+                    - lvgl.page.show: page_dashboard
+
+number:
+  - platform: template
+    name: "Screen Timeout"
+    id: display_timeout
+    unit_of_measurement: "s"
+    optimistic: true
+    initial_value: 10
+    min_value: 5
+    max_value: 60
+    step: 5
+    restore_value: true
+    entity_category: config
+  - platform: template
+    name: "Brightness Value"
+    id: brightness_value
+    optimistic: true
+    internal: true
+    min_value: 0
+    max_value: 255
+    step: 1
+    restore_value: false
+  - platform: template
+    name: "Color Temp Value"
+    id: colortemp_value
+    optimistic: true
+    internal: true
+    min_value: 153
+    max_value: 500
+    step: 1
+    restore_value: false
+
+script:
+  - id: update_clock
+    then:
+      - lvgl.label.update:
+          id: lbl_clock
+          text:
+            format: "%02d:%02d"
+            args: ['id(sntp_time).now().hour', 'id(sntp_time).now().minute']
+      - lvgl.label.update:
+          id: lbl_date
+          text:
+            format: "%04d/%02d/%02d"
+            args: ['id(sntp_time).now().year', 'id(sntp_time).now().month', 'id(sntp_time).now().day_of_month']
+      - lvgl.label.update:
+          id: lbl_status_sensor
+          text:
+            format: "%.1fC %.0f%%"
+            args: ['id(panel_temp).state', 'id(panel_humid).state']
+  - id: update_weather
+    then:
+      - homeassistant.action:
+          action: script.turn_on
+          data:
+            entity_id: script.update_weather_forecast
+  - id: start_antiburn
+    then:
+      - logger.log: "Anti-burn started"
+  - id: stop_antiburn
+    then:
+      - logger.log: "Anti-burn stopped"
+  - id: toggle_device_0
+    then:
+      - switch.toggle: dev_0
+      - lvgl.widget.update:
+          id: btn_dev_0
+          state:
+            checked: !lambda return id(dev_0).state;
+  - id: toggle_device_1
+    then:
+      - switch.toggle: dev_1
+      - lvgl.widget.update:
+          id: btn_dev_1
+          state:
+            checked: !lambda return id(dev_1).state;
+  - id: toggle_device_2
+    then:
+      - switch.toggle: dev_2
+      - lvgl.widget.update:
+          id: btn_dev_2
+          state:
+            checked: !lambda return id(dev_2).state;
+  - id: toggle_device_3
+    then:
+      - switch.toggle: dev_3
+      - lvgl.widget.update:
+          id: btn_dev_3
+          state:
+            checked: !lambda return id(dev_3).state;
+  - id: activate_sleep_scene
+    then:
+      - homeassistant.action:
+          action: scene.turn_on
+          data:
+            entity_id: scene.shui_jue
+  - id: activate_work_scene
+    then:
+      - homeassistant.action:
+          action: scene.turn_on
+          data:
+            entity_id: scene.gong_zuo
+  - id: set_device_brightness
+    then:
+      - homeassistant.action:
+          action: light.turn_on
+          data:
+            entity_id: light.your_main_light
+            brightness: !lambda |-
+              return to_string(id(brightness_value).state);
+      - lvgl.label.update:
+          id: lbl_brightness_val
+          text: !lambda |-
+            return to_string(id(brightness_value).state * 100 / 255) + "%";
+  - id: set_device_colortemp
+    then:
+      - homeassistant.action:
+          action: light.turn_on
+          data:
+            entity_id: light.your_main_light
+            color_temp: !lambda 'return to_string(id(colortemp_value).state);'
+
+switch:
+  - platform: template
+    name: "Panel Device 0"
+    id: dev_0
+    optimistic: true
+    turn_on_action:
+      - homeassistant.action:
+          action: switch.turn_on
+          data:
+            entity_id: light.light_light_1
+          on_error:
+            - switch.turn_off: dev_0
+    turn_off_action:
+      - homeassistant.action:
+          action: switch.turn_off
+          data:
+            entity_id: light.light_light_1
+          on_error:
+            - switch.turn_on: dev_0
+  - platform: template
+    name: "Panel Device 1"
+    id: dev_1
+    optimistic: true
+    turn_on_action:
+      - homeassistant.action:
+          action: switch.turn_on
+          data:
+            entity_id: switch.your_device_1
+          on_error:
+            - switch.turn_off: dev_1
+    turn_off_action:
+      - homeassistant.action:
+          action: switch.turn_off
+          data:
+            entity_id: switch.your_device_1
+          on_error:
+            - switch.turn_on: dev_1
+  - platform: template
+    name: "Panel Device 2"
+    id: dev_2
+    optimistic: true
+    turn_on_action:
+      - homeassistant.action:
+          action: switch.turn_on
+          data:
+            entity_id: switch.your_device_2
+          on_error:
+            - switch.turn_off: dev_2
+    turn_off_action:
+      - homeassistant.action:
+          action: switch.turn_off
+          data:
+            entity_id: switch.your_device_2
+          on_error:
+            - switch.turn_on: dev_2
+  - platform: template
+    name: "Panel Device 3"
+    id: dev_3
+    optimistic: true
+    turn_on_action:
+      - homeassistant.action:
+          action: switch.turn_on
+          data:
+            entity_id: switch.your_device_3
+          on_error:
+            - switch.turn_off: dev_3
+    turn_off_action:
+      - homeassistant.action:
+          action: switch.turn_off
+          data:
+            entity_id: switch.your_device_3
+          on_error:
+            - switch.turn_on: dev_3
