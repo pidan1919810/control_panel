@@ -1,9 +1,0 @@
-spi:
-  clk_pin: GPIO18
-  mosi_pin: GPIO23
-
-i2c:
-  sda: GPIO21
-  scl: GPIO22
-  scan: true
-  id: new_i2c
