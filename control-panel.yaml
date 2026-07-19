@@ -30,7 +30,10 @@ ota:
   - platform: esphome
     password: !secret control_panel__ota_password
 
-lvgl:
+i2c:
+  id: new_i2c
+  scl: 22
+  sda: 21
 
 display:
   - platform: mipi_spi
@@ -59,3 +62,49 @@ light:
     name: "Panel Backlight"
     id: panel_backlight
     restore_mode: RESTORE_DEFAULT_ON
+
+# 示例配置条目
+sensor:
+  - platform: rotary_encoder
+    id: encoder
+    pin_a: GPIO33
+    pin_b: GPIO26
+
+  - platform: aht10
+    variant: AHT20
+    temperature: 
+      id: temperature
+    humidity: 
+      id: humidity
+
+
+binary_sensor:
+  - platform: gpio
+    pin: 
+      number: GPIO25
+      mode: INPUT_PULLUP
+    id: encoder_button
+    filters:
+      - delayed_on: 10ms
+
+  - platform: gpio
+    pin: 
+      number: GPIO27
+      mode: INPUT_PULLUP
+    id: left_button
+    filters:
+      - delayed_on: 10ms
+
+  - platform: gpio
+    pin: 
+      number: GPIO14
+      mode: INPUT_PULLUP
+    id: right_button
+    filters:
+      - delayed_on: 10ms
+
+lvgl:
+  widgets:
+    - label:
+        align: CENTER
+        text: 'Hello World!'
