@@ -1,0 +1,60 @@
+font: !include lvgl_components/fonts.yaml
+
+lvgl:
+  buffer_size: 25%
+  color_depth: 16
+  rotation: 270
+  bg_color: black
+  default_font: font_cn_20
+  page_wrap: true
+  displays:
+    - my_display
+  encoders:
+    - sensor: panel_encoder
+      enter_button: encoder_button
+      long_press_time: 800ms
+      long_press_repeat_time: 100ms
+
+  on_idle:
+    timeout: !lambda return id(display_timeout).state * 1000;
+    then:
+      - light.turn_on:
+          id: panel_backlight
+          brightness: 10%
+      - script.execute: go_screensaver
+
+  style_definitions:
+    - id: header_bar
+      bg_color: 0x000000
+      bg_opa: COVER
+      border_opa: TRANSP
+      radius: 0
+      pad_all: 0
+      text_color: 0xFFFFFF
+      width: 100%
+      height: 22
+
+  theme:
+    label:
+      text_font: font_cn_20
+      bg_color: 0x000000
+      text_color: 0xFFFFFF
+    button:
+      text_font: font_cn_20
+      radius: 12
+      width: 55
+      height: 42
+      bg_color: 0x313131
+      text_color: 0xD9D9D9
+      shadow_width: 0
+      checked:
+        bg_color: 0xCC5E14
+        text_color: 0xFFA500
+
+  top_layer:
+    widgets: !include lvgl_components/navi_bar.yaml
+
+  pages:
+    - !include lvgl_components/pages/home.yaml
+    - !include lvgl_components/pages/screensaver.yaml
+    - !include lvgl_components/pages/control.yaml

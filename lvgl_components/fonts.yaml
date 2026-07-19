@@ -1,0 +1,13 @@
+- file: 'fonts/Roboto-Regular.ttf'
+  id: font_en_28
+  size: 28
+  glyphs: "0123456789:.-/%C "
+- file: 'fonts/Roboto-Regular.ttf'
+  id: font_digit_48
+  size: 48
+  glyphs: "0123456789:"
+- file: 'fonts/SourceHanSansCN-Normal.otf'
+  id: font_cn_20
+  size: 20
+  bpp: 2
+  glyphs: " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~°℃亮传作光制器回场备工底度感按控时景板栏温灯眠睡色设返钟钮面晴多云阴雨雪风雾霾雷"

@@ -1,0 +1,13 @@
+output:
+  - platform: ledc
+    pin: GPIO17
+    id: backlight_output
+    frequency: 1000Hz
+
+light:
+  - platform: monochromatic
+    output: backlight_output
+    name: "Panel Backlight"
+    id: panel_backlight
+    restore_mode: RESTORE_DEFAULT_ON
+    internal: true

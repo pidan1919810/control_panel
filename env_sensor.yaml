@@ -1,0 +1,48 @@
+sensor:
+  - platform: aht10
+    variant: AHT20
+    i2c_id: new_i2c
+    temperature:
+      name: "Panel Temperature"
+      id: panel_temp
+      unit_of_measurement: "°C"
+      accuracy_decimals: 1
+      on_value:
+        - lvgl.label.update:
+            id: lbl_temp_value
+            text:
+              format: "%.1fC"
+              args: ['x']
+    humidity:
+      name: "Panel Humidity"
+      id: panel_humid
+      unit_of_measurement: "%"
+      accuracy_decimals: 0
+      on_value:
+        - lvgl.label.update:
+            id: lbl_humid_value
+            text:
+              format: "%.0f%%"
+              args: ['x']
+
+  - platform: homeassistant
+    id: ha_outdoor_temp
+    entity_id: weather.forecast_wo_de_jia
+    attribute: temperature
+    unit_of_measurement: "°C"
+    accuracy_decimals: 1
+    on_value:
+      - lvgl.label.update:
+          id: lbl_outdoor_temp
+          text:
+            format: "%.1fC"
+            args: ['x']
+
+text_sensor:
+  - platform: homeassistant
+    id: ha_weather_condition
+    entity_id: weather.forecast_wo_de_jia
+    on_value:
+      - lvgl.label.update:
+          id: lbl_weather_text
+          text: !lambda 'return x;'

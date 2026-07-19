@@ -1,0 +1,5 @@
+esphome:
+  on_boot:
+    priority: -100
+    then:
+      - lvgl.page.show: page_dashboard

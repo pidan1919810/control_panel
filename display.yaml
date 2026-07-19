@@ -1,0 +1,14 @@
+display:
+  - platform: ili9xxx
+    id: my_display
+    model: st7735
+    cs_pin: GPIO15
+    dc_pin: GPIO2
+    reset_pin: GPIO4
+    dimensions:
+      width: 128
+      height: 160
+    invert_colors: false
+    show_test_card: false
+    update_interval: never
+    auto_clear_enabled: false

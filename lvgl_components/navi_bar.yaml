@@ -1,0 +1,62 @@
+- obj:
+    id: menu_bar
+    styles: header_bar
+    align: TOP_LEFT
+    widgets:
+      - label:
+          id: tab_device
+          text: "#FFA500 设备#"
+          text_font: font_cn_20
+          align: LEFT_MID
+          x: 6
+          recolor: true
+      - label:
+          id: tab_light
+          text: "#666666 灯光#"
+          text_font: font_cn_20
+          align: CENTER
+          recolor: true
+      - label:
+          id: tab_clock
+          text: "#666666 时钟#"
+          text_font: font_cn_20
+          align: RIGHT_MID
+          x: -6
+          recolor: true
+- obj:
+    id: boot_screen
+    x: 0
+    y: 0
+    width: 100%
+    height: 100%
+    bg_color: 0x000000
+    bg_opa: COVER
+    radius: 0
+    pad_all: 0
+    border_width: 0
+    widgets:
+      - label:
+          align: CENTER
+          y: -20
+          text: "控制面板"
+          text_font: font_cn_20
+          text_color: 0x00FFFF
+      - spinner:
+          align: CENTER
+          y: 40
+          height: 30
+          width: 30
+          spin_time: 1s
+          arc_length: 60deg
+          arc_width: 6
+          indicator:
+            arc_color: 0x18BCF2
+            arc_width: 6
+- label:
+    id: lbl_ha_status
+    text: "HA"
+    text_font: font_cn_20
+    align: TOP_RIGHT
+    x: -3
+    y: 3
+    hidden: true

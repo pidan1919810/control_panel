@@ -1,0 +1,30 @@
+time:
+  - platform: sntp
+    id: sntp_time
+    timezone: Asia/Shanghai
+    servers:
+      - ntp.aliyun.com
+      - ntp.tencent.com
+      - pool.ntp.org
+    update_interval: 60s
+    on_time_sync:
+      - logger.log: "Time synced successfully"
+    on_time:
+      - seconds: 0
+        minutes: '*'
+        then:
+          - script.execute: update_clock
+      - seconds: 0
+        minutes: '/30'
+        then:
+          - script.execute: update_weather
+      - hours: 2,3,4,5
+        minutes: 5
+        seconds: 0
+        then:
+          - script.execute: start_antiburn
+      - hours: 2,3,4,5
+        minutes: 35
+        seconds: 0
+        then:
+          - script.execute: stop_antiburn

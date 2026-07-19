@@ -1,0 +1,73 @@
+switch:
+  - platform: template
+    name: "Panel Device 0"
+    id: dev_0
+    optimistic: true
+    turn_on_action:
+      - homeassistant.action:
+          action: switch.turn_on
+          data:
+            entity_id: light.light_light_1
+          on_error:
+            - switch.turn_off: dev_0
+    turn_off_action:
+      - homeassistant.action:
+          action: switch.turn_off
+          data:
+            entity_id: light.light_light_1
+          on_error:
+            - switch.turn_on: dev_0
+  - platform: template
+    name: "Panel Device 1"
+    id: dev_1
+    optimistic: true
+    turn_on_action:
+      - homeassistant.action:
+          action: switch.turn_on
+          data:
+            entity_id: switch.your_device_1
+          on_error:
+            - switch.turn_off: dev_1
+    turn_off_action:
+      - homeassistant.action:
+          action: switch.turn_off
+          data:
+            entity_id: switch.your_device_1
+          on_error:
+            - switch.turn_on: dev_1
+  - platform: template
+    name: "Panel Device 2"
+    id: dev_2
+    optimistic: true
+    turn_on_action:
+      - homeassistant.action:
+          action: switch.turn_on
+          data:
+            entity_id: switch.your_device_2
+          on_error:
+            - switch.turn_off: dev_2
+    turn_off_action:
+      - homeassistant.action:
+          action: switch.turn_off
+          data:
+            entity_id: switch.your_device_2
+          on_error:
+            - switch.turn_on: dev_2
+  - platform: template
+    name: "Panel Device 3"
+    id: dev_3
+    optimistic: true
+    turn_on_action:
+      - homeassistant.action:
+          action: switch.turn_on
+          data:
+            entity_id: switch.your_device_3
+          on_error:
+            - switch.turn_off: dev_3
+    turn_off_action:
+      - homeassistant.action:
+          action: switch.turn_off
+          data:
+            entity_id: switch.your_device_3
+          on_error:
+            - switch.turn_on: dev_3
